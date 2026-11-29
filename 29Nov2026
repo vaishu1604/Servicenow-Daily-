@@ -1,0 +1,44 @@
+//1.Find incidents where caller no longer exists. 
+
+var inc = new GlideRecord('incident');
+inc.query();
+
+while(inc.next()){
+
+    if(!inc.caller_id.nil()){
+
+        var user = new GlideRecord('sys_user');
+
+        if(!user.get(inc.caller_id)){
+            gs.print('Orphan Incident: ' + inc.number);
+        }
+    }
+}
+
+
+// 2.Create 5 incidents using loop. 
+
+for(var i=1; i<=5; i++){
+
+    var inc = new GlideRecord('incident');
+    inc.initialize();
+
+    inc.short_description = 'Test Incident ' + i;
+    inc.priority = 3;
+
+    inc.insert();
+}
+
+
+
+//3. Delete resolved incidents created in last 30 days where short description contains "issues"
+
+var gr = new GlideRecord('incident');
+gr.addQuery('short_description', 'CONTAINS', 'issues');
+gr.addQuery('sys_created_on', '>=', gs.daysAgoStart(30));
+gr.addQuery('state', 6); // Resolved
+gr.query();
+gs.print('Records found: ' + gr.getRowCount());
+gr.deleteMultiple();
+gs.print('Delete successful');
+
