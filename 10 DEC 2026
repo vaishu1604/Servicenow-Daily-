@@ -1,0 +1,95 @@
+// 11. Business Rule (Before Insert)
+Requirement
+Automatically set the Caller ID's email in the Description field when a new Incident is created.
+Type
+Before Insert Business Rule
+
+Script
+(function executeRule(current, previous) {
+
+    if (!current.caller_id.nil()) {
+
+        var user = new GlideRecord('sys_user');
+
+        if (user.get(current.caller_id)) {
+
+            current.description =
+                "Caller Email: " + user.getValue('email');
+
+        }
+    }
+
+})(current, previous);
+
+
+// 12. Script Include + GlideRecord
+Requirement
+Return all incidents assigned to a particular Assignment Group.
+Method
+getIncidentsByGroup(groupSysId)
+
+Script
+var IncidentUtils = Class.create();
+
+IncidentUtils.prototype = {
+
+    initialize: function() {
+    },
+
+    getIncidentsByGroup: function(groupSysId) {
+
+        var result = [];
+
+        var gr = new GlideRecord('incident');
+
+        gr.addQuery('assignment_group', groupSysId);
+
+        gr.addActiveQuery();
+
+        gr.query();
+
+        while (gr.next()) {
+
+            result.push({
+                number: gr.getValue('number'),
+                short_description: gr.getValue('short_description'),
+                priority: gr.getValue('priority')
+            });
+
+        }
+
+        return JSON.stringify(result);
+    },
+
+    type: 'IncidentUtils'
+};
+
+
+// 13. Client Script (onSubmit)
+Requirement
+Prevent Incident submission if the Short Description contains fewer than 15 characters.
+Type
+onSubmit Client Script
+
+Script
+function onSubmit() {
+
+    var shortDesc = g_form.getValue('short_description');
+
+    if (shortDesc.length < 15) {
+
+        g_form.addErrorMessage(
+            'Short Description must contain at least 15 characters.'
+        );
+
+        g_form.showFieldMsg(
+            'short_description',
+            'Please enter at least 15 characters.',
+            'error'
+        );
+
+        return false;
+    }
+
+    return true;
+}
